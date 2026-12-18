@@ -1,4 +1,15 @@
+node_modules/
+.vite/
+dist/
+dist-web/
+dist-electron/
+dist-electron-package/
+dist-mobile/
+.nimi/local/
+*.nimiapp
+*.tsbuildinfo
 _gitignore/
 _storage/
 My Timeline
 .DS_Store
+Thumbs.db
