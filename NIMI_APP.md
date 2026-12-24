@@ -30,4 +30,4 @@ A strictly local-only personal digital-heritage and unified life-timeline archiv
 
 - This local-first browser adaptation focuses on chronological exploration, density scrubbing, Life Chapters, open JSON/CSV/GeoJSON/Markdown Takeout ingestion, portable archive export, and strictly on-device AI memoir synthesis; upstream Go server binaries, native SQLite/EXIF/video transcoding pipelines, and multi-gigabyte disk archive crawlers are not bundled.
 - On-device AI memoirs and structured memory extractions are drafts for your review—verify dates, names, and places before saving to your archive.
-- Adapted from the AGPL-3.0-licensed [Timelinize](https://github.com/timelinize/timelinize) project by Matt Holt and contributors. Report Nimi adaptation issues at [nimiplatform/timelinize](https://github.com/nimiplatform/timelinize/issues).
+- Adapted from the AGPL-3.0-licensed [Timelinize](https://github.com/timelinize/timelinize) project by Matt Holt and contributors. Report Nimi adaptation issues on the [Nimi issue tracker](https://github.com/nimiplatform/nimi/issues).
