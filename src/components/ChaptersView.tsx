@@ -363,7 +363,7 @@ export const ChaptersView: React.FC<ChaptersViewProps> = ({
                         type="button"
                         onClick={() => onOpenMemoirForChapter(chapter.id)}
                         className="tl-btn-secondary shrink-0 inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-bold cursor-pointer"
-                        title="Generate a strictly on-device memoir for this chapter"
+                        title="Generate an AI memoir for this chapter"
                       >
                         <Sparkles className="h-3.5 w-3.5" style={{ color: 'var(--tl-accent)' }} />
                         Memoir

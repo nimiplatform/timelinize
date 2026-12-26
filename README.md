@@ -6,13 +6,13 @@
 
 # Timelinize (Nimi App Adaptation)
 
-Strictly local-only personal digital-heritage and unified life-timeline archive adapted from [Timelinize](https://github.com/timelinize/timelinize) for Nimi (`managed-web` and `web` carriers).
+Local-first personal digital-heritage and unified life-timeline archive adapted from [Timelinize](https://github.com/timelinize/timelinize) for Nimi (`managed-web` and `web` carriers).
 
 - **Upstream Repository**: `https://github.com/timelinize/timelinize`
 - **Upstream Baseline Commit**: `11ecc5a`
 - **License**: GNU Affero General Public License v3.0 (`LICENSE`) — preserved from upstream.
 - **App ID**: `io.github.nimiplatform.timelinize`
-- **Strictly Local AI Slot**: `archivist` (`text.generate`, `local_only: true`, `allowed_routes: [local]`)
+- **AI Life Archivist** uses the `archivist` slot (`text.generate`) in Nimi Center. A local selection stays local. Cloud requests require confirmation for each memoir or note.
 - **Cross-App Integration**: `io.github.nimiplatform.timelinize.archive.v1` (`archive.list_memories`, `archive.get_stats`)
 
 ## Development Commands

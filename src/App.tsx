@@ -368,7 +368,7 @@ export const App: React.FC<AppProps> = ({ initialTab = 'timeline', streamTurnFn 
         onSave={handleSaveMemory}
       />
 
-      {/* On-Demand Strictly Local-Only Life Archivist Drawer */}
+      {/* On-Demand Life Archivist Drawer */}
       <ArchivistDrawer
         open={aiDrawerOpen}
         initialTab={aiInitialTab}

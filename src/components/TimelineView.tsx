@@ -386,7 +386,7 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
                                 style={{ backgroundColor: 'var(--tl-accent-soft)', color: 'var(--tl-accent)' }}
                               >
                                 <Sparkles className="h-3 w-3" />
-                                On-Device Memoir
+                                AI Memoir
                               </span>
                             )}
                           </div>

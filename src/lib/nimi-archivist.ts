@@ -55,7 +55,7 @@ function toStringList(value: unknown, limit = 10): string[] {
 }
 
 /**
- * Builds grounded prompts for the strictly on-device Chapter Memoir & Year-in-Review generator.
+ * Builds grounded prompts for the Chapter Memoir & Year-in-Review generator.
  */
 export function buildChapterMemoirMessages(
   scopeLabel: string,
@@ -70,7 +70,7 @@ export function buildChapterMemoirMessages(
   });
 
   const systemPrompt = [
-    'You are the Timelinize On-Device Life Archivist, running privately on the user’s local machine.',
+    'You are the Timelinize Life Archivist.',
     'Compose a warm, thoughtful, grounded personal memoir or Year-in-Review reflection based ONLY on the provided timeline memories.',
     'Never invent people, places, or events that are not present in the archive excerpt.',
     'Return strict JSON with keys:',
@@ -177,7 +177,7 @@ export function parseMemoirReflectionResponse(
     highlights: highlights.slice(0, 6),
     people: fallbackPeople,
     places: fallbackPlaces,
-    tags: ['memoir', 'reflection', 'on-device'],
+    tags: ['memoir', 'reflection'],
   };
 }
 
@@ -191,7 +191,7 @@ export function buildMemoryStructurerMessages(
   const chapterCatalog = chapters.map((c) => `${c.id}: ${c.title} (${c.startDate} to ${c.endDate})`);
 
   const systemPrompt = [
-    'You are the Timelinize On-Device Quick Memory Structurer.',
+    'You are the Timelinize Quick Memory Structurer.',
     'Extract structured personal archive fields from the user’s raw memory note.',
     'Return ONLY valid JSON with keys:',
     '  "title": string (concise evocative headline, max 80 chars),',

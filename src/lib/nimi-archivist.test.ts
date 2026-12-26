@@ -9,7 +9,16 @@ import {
 } from './nimi-archivist';
 import { STARTER_CHAPTERS, STARTER_MEMORIES } from '@/timeline/seed';
 
-describe('On-Device Life Archivist AI Helpers & Adapter', () => {
+const localAIConfig = {
+  get: vi.fn().mockResolvedValue({
+    revision: '1',
+    effectiveSelections: [
+      { capabilityContract: 'text.generate', state: 'ready', resource: { oneofKind: 'local' } },
+    ],
+  }),
+};
+
+describe('Life Archivist AI Helpers & Adapter', () => {
   it('builds grounded chapter memoir messages and parses strict JSON reflections', () => {
     const kyotoMemories = STARTER_MEMORIES.filter((m) => m.chapterId === 'ch-kyoto-exchange');
     const messages = buildChapterMemoirMessages('Chapter: University & Kyoto Exchange', kyotoMemories);
@@ -42,7 +51,7 @@ describe('On-Device Life Archivist AI Helpers & Adapter', () => {
     expect(parsed.places).toContain('Arashiyama, Kyoto');
   });
 
-  it('gracefully parses plain Markdown prose reflections when local model omits JSON', () => {
+  it('gracefully parses plain Markdown prose reflections when model omits JSON', () => {
     const rawMarkdown = [
       '## Pacific Fog and Quiet Renewal',
       'Driving Highway 1 gave space to breathe after sixteen intense startup months.',
@@ -92,7 +101,76 @@ describe('On-Device Life Archivist AI Helpers & Adapter', () => {
     expect(draft!.tags).toEqual(['portland-walk', 'hokkaido-planning']);
   });
 
-  it('streams through the declared local-only archivist slot and handles connection-required cleanly', async () => {
+  it('requires fresh cloud consent and binds each confirmed request to its revision', async () => {
+    const controller = new AbortController();
+    const selection = {
+      state: 'ready',
+      capabilityContract: 'text.generate',
+      resource: {
+        oneofKind: 'cloud',
+        cloud: {
+          connector: { provider: 'provider-a', label: 'My endpoint' },
+          target: { target: { modelId: 'model-a' } },
+        },
+      },
+    };
+    const get = vi.fn().mockResolvedValue({
+      revision: '3',
+      effectiveSelections: [selection],
+    });
+    const streamTurn = vi.fn().mockResolvedValue({
+      cancel: vi.fn(),
+      async *[Symbol.asyncIterator]() { yield { type: 'completed' }; },
+    });
+    const runtime = {
+      ok: true,
+      scope: {
+        signal: controller.signal,
+        client: { aiConfig: { get }, ai: { text: { streamTurn } } },
+      },
+    };
+    const requireRuntimeFn = vi.fn().mockResolvedValue(runtime);
+    const run = () => streamArchivistTurn({
+      mode: 'structurer',
+      feature: 'Test',
+      messages: [{ role: 'user', text: 'A private note' }],
+      onDelta: vi.fn(),
+      requireRuntimeFn,
+    });
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true);
+    try {
+      get.mockResolvedValueOnce({
+        revision: '2',
+        effectiveSelections: [{ ...selection, state: 'blocked' }],
+      });
+      expect((await run()).status).toBe('failed');
+      expect(confirm).not.toHaveBeenCalled();
+      expect((await run()).status).toBe('canceled');
+      expect(streamTurn).not.toHaveBeenCalled();
+      expect(confirm).toHaveBeenCalledWith(expect.stringContaining('chapter IDs'));
+      expect(confirm).toHaveBeenCalledWith(expect.stringContaining('provider-a (My endpoint) · model-a'));
+      expect((await run()).status).toBe('completed');
+      expect(confirm).toHaveBeenCalledTimes(2);
+      expect(get).toHaveBeenCalledWith({ slotId: 'archivist' });
+      expect(streamTurn.mock.calls[0][0].selection).toEqual({
+        slotId: 'archivist',
+        expectedRevision: '3',
+      });
+      expect(streamTurn.mock.calls[0][0].routePolicy).toBeUndefined();
+
+      get.mockImplementationOnce(async () => {
+        controller.abort();
+        return { revision: '4', effectiveSelections: [selection] };
+      });
+      expect((await run()).status).toBe('canceled');
+      expect(confirm).toHaveBeenCalledTimes(2);
+      expect(streamTurn).toHaveBeenCalledTimes(1);
+    } finally {
+      confirm.mockRestore();
+    }
+  });
+
+  it('streams through the declared archivist slot and handles connection-required cleanly', async () => {
     const requireDisconnected = vi.fn().mockResolvedValue({
       ok: false,
       reason: 'not-connected',
@@ -101,6 +179,7 @@ describe('On-Device Life Archivist AI Helpers & Adapter', () => {
     });
 
     const disconnected = await streamArchivistTurn({
+      mode: 'memoir',
       feature: 'Memoir Test',
       messages: [{ role: 'user', text: 'Summarize 2024' }],
       onDelta: () => {},
@@ -124,6 +203,7 @@ describe('On-Device Life Archivist AI Helpers & Adapter', () => {
 
     const deltas: string[] = [];
     const okResult = await streamArchivistTurn({
+      mode: 'memoir',
       feature: 'Memoir Test',
       messages: [{ role: 'user', text: 'Summarize 2024' }],
       onDelta: (chunk) => deltas.push(chunk),
@@ -131,7 +211,7 @@ describe('On-Device Life Archivist AI Helpers & Adapter', () => {
         ok: true,
         scope: {
           signal: controller.signal,
-          client: { ai: { text: { streamTurn: streamTurnSpy } } },
+          client: { aiConfig: localAIConfig, ai: { text: { streamTurn: streamTurnSpy } } },
         },
       }),
     });
@@ -142,7 +222,7 @@ describe('On-Device Life Archivist AI Helpers & Adapter', () => {
     }
     expect(deltas).toHaveLength(2);
     expect(streamTurnSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ selection: { slotId: 'archivist' } }),
+      expect.objectContaining({ selection: { slotId: 'archivist', expectedRevision: '1' }, routePolicy: 'local-only' }),
     );
   });
 });

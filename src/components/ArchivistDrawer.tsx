@@ -120,10 +120,13 @@ export const ArchivistDrawer: React.FC<ArchivistDrawerProps> = ({
   }, [open, onClose]);
 
   useEffect(() => {
-    return () => {
+    if (!open) {
       abortControllerRef.current?.abort();
-    };
-  }, []);
+      abortControllerRef.current = null;
+      setStreaming(false);
+    }
+    return () => abortControllerRef.current?.abort();
+  }, [open]);
 
   const resolvedScope = useMemo(() => {
     if (scopeKey.startsWith('chapter:')) {
@@ -186,7 +189,8 @@ export const ArchivistDrawer: React.FC<ArchivistDrawerProps> = ({
       focusNote,
     );
     const result = await streamTurnFn({
-      feature: 'On-Device Chapter Memoir & Year-in-Review',
+      mode: 'memoir',
+      feature: 'Chapter Memoir & Year-in-Review',
       messages,
       signal: controller.signal,
       onDelta: (_chunk, fullText) => {
@@ -194,19 +198,18 @@ export const ArchivistDrawer: React.FC<ArchivistDrawerProps> = ({
       },
     });
 
-    if (abortControllerRef.current === controller) {
-      abortControllerRef.current = null;
-      setStreaming(false);
-    }
+    if (abortControllerRef.current !== controller || controller.signal.aborted) return;
+    abortControllerRef.current = null;
+    setStreaming(false);
 
     if (result.status === 'connection-required') {
       setErrorMessage(
-        'Connect to Nimi PC and pick a local on-device model in the model pill above. Personal memories are restricted to local_only models.',
+        'Connect to your Nimi PC and choose a local or cloud model in Nimi Center.',
       );
       return;
     }
     if (result.status === 'failed') {
-      setErrorMessage(result.message || 'On-device memoir synthesis failed. Please retry.');
+      setErrorMessage(result.message || 'Memoir generation failed. Please retry.');
       return;
     }
     if (result.status === 'canceled') {
@@ -219,7 +222,7 @@ export const ArchivistDrawer: React.FC<ArchivistDrawerProps> = ({
       resolvedScope.memories,
     );
     if (!parsed.narrative && parsed.highlights.length === 0) {
-      setErrorMessage('The local model returned an empty reflection. Please try again.');
+      setErrorMessage('The model returned an empty reflection. Please try again.');
       return;
     }
     setMemoir(parsed);
@@ -245,7 +248,7 @@ export const ArchivistDrawer: React.FC<ArchivistDrawerProps> = ({
       summary: `${memoir.narrative}${highlightBlock}`.trim(),
       people: memoir.people,
       place: memoir.places[0] ? { name: memoir.places[0] } : undefined,
-      tags: [...new Set(['memoir', 'on-device', ...memoir.tags])],
+      tags: [...new Set(['memoir', ...memoir.tags])],
       favorite: true,
       aiGenerated: true,
     });
@@ -267,7 +270,8 @@ export const ArchivistDrawer: React.FC<ArchivistDrawerProps> = ({
 
     const messages = buildMemoryStructurerMessages(rawNote, chapters);
     const result = await streamTurnFn({
-      feature: 'On-Device Quick Memory Structurer',
+      mode: 'structurer',
+      feature: 'Quick Memory Structurer',
       messages,
       signal: controller.signal,
       temperature: 0.25,
@@ -277,19 +281,18 @@ export const ArchivistDrawer: React.FC<ArchivistDrawerProps> = ({
       },
     });
 
-    if (abortControllerRef.current === controller) {
-      abortControllerRef.current = null;
-      setStreaming(false);
-    }
+    if (abortControllerRef.current !== controller || controller.signal.aborted) return;
+    abortControllerRef.current = null;
+    setStreaming(false);
 
     if (result.status === 'connection-required') {
       setErrorMessage(
-        'Connect to Nimi PC and choose a local on-device model in the model pill above to structure notes privately.',
+        'Connect to your Nimi PC and choose a local or cloud model in Nimi Center.',
       );
       return;
     }
     if (result.status === 'failed') {
-      setErrorMessage(result.message || 'Could not structure memory note on-device.');
+      setErrorMessage(result.message || 'Could not structure memory note.');
       return;
     }
     if (result.status === 'canceled') {
@@ -299,7 +302,7 @@ export const ArchivistDrawer: React.FC<ArchivistDrawerProps> = ({
     const validChapterIds = new Set(chapters.map((c) => c.id));
     const parsed = parseStructuredMemoryResponse(result.text, rawNote, validChapterIds);
     if (!parsed) {
-      setErrorMessage('Could not parse structured memory JSON from the local model response.');
+      setErrorMessage('Could not parse structured memory JSON from the model response.');
       return;
     }
     setStructuredDraft(parsed);
@@ -360,10 +363,10 @@ export const ArchivistDrawer: React.FC<ArchivistDrawerProps> = ({
             </span>
             <div className="min-w-0">
               <h2 id="tl-ai-drawer-title" className="truncate text-sm font-extrabold">
-                On-Device Life Archivist
+                Life Archivist
               </h2>
               <p className="truncate text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                Strictly local-only memoir synthesis &amp; memory structuring
+                AI memoirs and memory drafts
               </p>
             </div>
           </div>
@@ -375,14 +378,14 @@ export const ArchivistDrawer: React.FC<ArchivistDrawerProps> = ({
               onClick={onClose}
               className="rounded-lg p-1.5 hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
               style={{ color: 'var(--text-muted)' }}
-              aria-label="Close On-Device Life Archivist drawer"
+              aria-label="Close Life Archivist drawer"
             >
               <X className="h-5 w-5" />
             </button>
           </div>
         </div>
 
-        {/* Strict Local-Only Privacy Notice (inside drawer only) */}
+        {/* Archive privacy */}
         <div
           className="flex items-center gap-2 border-b px-5 py-2.5 text-[11px] font-medium"
           style={{
@@ -393,8 +396,9 @@ export const ArchivistDrawer: React.FC<ArchivistDrawerProps> = ({
         >
           <ShieldCheck className="h-4 w-4 shrink-0" />
           <span>
-            <strong>Local-Only Privacy Enforced:</strong> Slot <code>archivist</code> only permits
-            local on-device models—your personal memories never leave this machine.
+            <strong>Your archive is stored locally.</strong> Choose a local or cloud model in Nimi Center.
+            Cloud requests need your confirmation each time before sharing selected memories and your
+            focus note, or your pasted note and chapter list. No automatic switch to the cloud.
           </span>
         </div>
 
@@ -406,6 +410,7 @@ export const ArchivistDrawer: React.FC<ArchivistDrawerProps> = ({
           >
             <button
               type="button"
+              disabled={streaming}
               onClick={() => {
                 setTab('memoir');
                 setErrorMessage(null);
@@ -421,6 +426,7 @@ export const ArchivistDrawer: React.FC<ArchivistDrawerProps> = ({
             </button>
             <button
               type="button"
+              disabled={streaming}
               onClick={() => {
                 setTab('structurer');
                 setErrorMessage(null);
@@ -477,6 +483,7 @@ export const ArchivistDrawer: React.FC<ArchivistDrawerProps> = ({
                 <select
                   id="tl-memoir-scope"
                   value={scopeKey}
+                  disabled={streaming}
                   onChange={(e) => setScopeKey(e.target.value)}
                   className="tl-input w-full rounded-xl px-3 py-2 text-xs font-semibold"
                 >
@@ -506,6 +513,7 @@ export const ArchivistDrawer: React.FC<ArchivistDrawerProps> = ({
                   <button
                     key={preset}
                     type="button"
+                    disabled={streaming}
                     onClick={() => setFocusNote(preset)}
                     className="tl-btn-secondary rounded-full px-3 py-1 text-[11px] font-medium cursor-pointer"
                   >
@@ -517,6 +525,7 @@ export const ArchivistDrawer: React.FC<ArchivistDrawerProps> = ({
               <textarea
                 rows={2}
                 value={focusNote}
+                disabled={streaming}
                 onChange={(e) => setFocusNote(e.target.value)}
                 placeholder="Optional angle (e.g. highlight gratitude, key lessons, or family moments)..."
                 className="tl-input w-full rounded-xl p-3 text-xs"
@@ -541,7 +550,7 @@ export const ArchivistDrawer: React.FC<ArchivistDrawerProps> = ({
                     className="tl-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold cursor-pointer"
                   >
                     <BookOpenText className="h-3.5 w-3.5" />
-                    Generate On-Device Memoir
+                    Generate Memoir
                   </button>
                 )}
               </div>
@@ -554,7 +563,7 @@ export const ArchivistDrawer: React.FC<ArchivistDrawerProps> = ({
                 >
                   <div className="flex items-center gap-2 text-xs font-semibold" style={{ color: 'var(--tl-accent)' }}>
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    Weaving archival reflection on-device...
+                    Writing your memoir...
                   </div>
                   {streamedText && (
                     <pre
@@ -575,7 +584,7 @@ export const ArchivistDrawer: React.FC<ArchivistDrawerProps> = ({
                 >
                   <div className="space-y-1">
                     <div className="text-[10px] font-extrabold uppercase tracking-wider" style={{ color: 'var(--tl-accent)' }}>
-                      On-Device Archival Reflection Draft
+                      AI Reflection Draft
                     </div>
                     <h3 className="text-base font-extrabold">{memoir.title}</h3>
                   </div>
@@ -652,6 +661,7 @@ export const ArchivistDrawer: React.FC<ArchivistDrawerProps> = ({
                   </label>
                   <button
                     type="button"
+                    disabled={streaming}
                     onClick={() => {
                       setRawNote(SAMPLE_RAW_MEMORY_NOTE);
                       setErrorMessage(null);
@@ -667,8 +677,9 @@ export const ArchivistDrawer: React.FC<ArchivistDrawerProps> = ({
                   id="tl-raw-note-input"
                   rows={4}
                   value={rawNote}
+                  disabled={streaming}
                   onChange={(e) => setRawNote(e.target.value)}
-                  placeholder="Paste any rough diary snippet, photo note, or letter summary — the on-device model extracts date, place, people, category, and tags."
+                  placeholder="Paste any rough diary snippet, photo note, or letter summary — the model extracts date, place, people, category, and tags."
                   className="tl-input w-full rounded-xl p-3 text-xs leading-relaxed"
                 />
 
@@ -690,7 +701,7 @@ export const ArchivistDrawer: React.FC<ArchivistDrawerProps> = ({
                       className="tl-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold cursor-pointer"
                     >
                       <Wand2 className="h-3.5 w-3.5" />
-                      Structure Memory On-Device
+                      Structure Memory
                     </button>
                   )}
                 </div>
@@ -704,7 +715,7 @@ export const ArchivistDrawer: React.FC<ArchivistDrawerProps> = ({
                 >
                   <div className="flex items-center gap-2 text-xs font-semibold" style={{ color: 'var(--tl-accent)' }}>
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    Extracting date, place, people, and tags locally...
+                    Extracting date, place, people, and tags...
                   </div>
                   {streamedText && (
                     <pre

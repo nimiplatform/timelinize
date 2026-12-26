@@ -37,7 +37,7 @@ describe('Timelinize App UI & Passive Lifecycle', () => {
     expect(screen.getByTestId('tl-histogram-svg')).toBeInTheDocument();
   });
 
-  it('opens On-Device Archivist drawer with archivist model pill, generates memoir, and saves it to timeline', async () => {
+  it('opens Life Archivist drawer with archivist model pill, generates memoir, and saves it to timeline', async () => {
     const mockStream = vi.fn().mockImplementation(async ({ onDelta }) => {
       const json = JSON.stringify({
         title: 'Kyoto Lanterns & Early Roots — Memoir',
@@ -78,7 +78,7 @@ describe('Timelinize App UI & Passive Lifecycle', () => {
     expect(stored.memories).toHaveLength(17);
   });
 
-  it('surfaces tl-ai-error cleanly when local on-device model connection is required', async () => {
+  it('surfaces tl-ai-error cleanly when model connection is required', async () => {
     const mockStream = vi.fn().mockResolvedValue({ status: 'connection-required' });
 
     render(<App streamTurnFn={mockStream} />);
@@ -86,7 +86,7 @@ describe('Timelinize App UI & Passive Lifecycle', () => {
     fireEvent.click(screen.getByTestId('tl-ai-memoir-btn'));
 
     await waitFor(() => {
-      expect(screen.getByTestId('tl-ai-error')).toHaveTextContent(/local_only/i);
+      expect(screen.getByTestId('tl-ai-error')).toHaveTextContent(/local or cloud model/i);
     });
   });
 

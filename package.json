@@ -4,7 +4,7 @@
   "license": "AGPL-3.0",
   "private": true,
   "type": "module",
-  "description": "Strictly local-only personal digital-heritage and unified life-timeline archive adapted from Timelinize, featuring an interactive Year/Month Density Histogram Scrubber, multi-facet entity & place filtering, Life Chapters & On This Day flashbacks, JSON/CSV/GeoJSON/Markdown Takeout import & export, an on-demand strictly on-device Nimi AI Life Archivist, and cross-app archive integration.",
+  "description": "Local-first personal digital-heritage and unified life-timeline archive adapted from Timelinize, featuring an interactive Year/Month Density Histogram Scrubber, multi-facet entity & place filtering, Life Chapters & On This Day flashbacks, JSON/CSV/GeoJSON/Markdown Takeout import & export, an optional local or cloud AI Life Archivist, and cross-app archive integration.",
   "author": "Matt Holt and Timelinize contributors; Nimi adaptation contributors",
   "homepage": "https://github.com/nimiplatform/timelinize",
   "packageManager": "pnpm@10.34.9",
